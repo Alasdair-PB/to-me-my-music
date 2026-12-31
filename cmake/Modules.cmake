@@ -1,0 +1,27 @@
+# The modules, and what each may use. Anything not listed stops the build.
+set(TO_ME_MY_MUSIC_MODULES platform youtube player fragments media library playback tags)
+
+set(TO_ME_MY_MUSIC_ALLOW_platform)
+set(TO_ME_MY_MUSIC_ALLOW_youtube)
+set(TO_ME_MY_MUSIC_ALLOW_player   platform)
+set(TO_ME_MY_MUSIC_ALLOW_fragments)
+set(TO_ME_MY_MUSIC_ALLOW_media    platform)
+set(TO_ME_MY_MUSIC_ALLOW_library  platform)
+set(TO_ME_MY_MUSIC_ALLOW_playback platform)
+set(TO_ME_MY_MUSIC_ALLOW_tags     platform)
+
+# to_me_my_music_add_module(<name> SOURCES <files...> [DEPS <modules...>] [LIBS <Microsoft libraries...>])
+# Folders: include/<name>/ public headers, internal/ private headers, src/ .cpp files.
+function(to_me_my_music_add_module name)
+  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "SOURCES;DEPS;LIBS")
+  add_library(to_me_my_music_${name} STATIC ${ARG_SOURCES})
+  target_include_directories(to_me_my_music_${name} PUBLIC include PRIVATE internal)
+  target_compile_options(to_me_my_music_${name} PRIVATE /W4 /permissive- /utf-8)
+  foreach(dep IN LISTS ARG_DEPS)
+    if(NOT dep IN_LIST TO_ME_MY_MUSIC_ALLOW_${name})
+      message(FATAL_ERROR "Module '${name}' may not use '${dep}'. See cmake/Modules.cmake.")
+    endif()
+    target_link_libraries(to_me_my_music_${name} PUBLIC to_me_my_music_${dep})
+  endforeach()
+  target_link_libraries(to_me_my_music_${name} PRIVATE ${ARG_LIBS})
+endfunction()
