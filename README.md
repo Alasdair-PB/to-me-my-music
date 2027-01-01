@@ -9,23 +9,23 @@ Warning use of this app may violate Youtube's terms of service- so make sure you
 
 ## Features
 
-# Converter
-Convert: Converts the inputed url to an mp3 file and downloads it
-Find Similar: Use Youtube Mixes behind the scenes to download and create a playlist of similar songs to the inputed url. 
-Numerical Input Dropdown: Increase how many songs are discovered in 'Find Similar'
-Discover artists (Toggle): Skips 'Find Similar' discoveries that feature a repeated artist
+### Converter
+* Convert: Converts the inputed url to an mp3 file and downloads it
+* Find Similar: Use Youtube Mixes behind the scenes to download and create a playlist of similar songs to the inputed url. 
+* Numerical Input Dropdown: Increase how many songs are discovered in 'Find Similar'
+* Discover artists (Toggle): Skips 'Find Similar' discoveries that feature a repeated artist
 
-# My Music
-Folder (Icon): Open up downloaded by browsing folders (music downloaded is automatically added here)
-Edit (Icon): Edit the file name, song name, year, genre, album, track number, and artist of all songs that have been ticked in the view. Repeated wording i.e 'Battle Theme: {song_name}' can be bulk edited so only the repeated portion is removed/ modified. 
-Remove (Icon): Removes the song from the loaded music (this not delete the downloaded music)
+### My Music
+* Folder (Icon): Open up downloaded by browsing folders (music downloaded is automatically added here)
+* Edit (Icon): Edit the file name, song name, year, genre, album, track number, and artist of all songs that have been ticked in the view. Repeated wording i.e 'Battle Theme: {song_name}' can be bulk edited so only the repeated portion is removed/ modified. 
+* Remove (Icon): Removes the song from the loaded music (this not delete the downloaded music)
 
-Repeat (Icon):
-    Disabled: Songs & albums/ folders do not repeat when all songs in that folder have been played
-    All (World): Loops throughout all opened folders and songs
-    Folder/ Album: Loops throughout the folder/ Album of the contained song
-    Song: Repeats the current song
-Shuffle (Icon): Disabled -> play order of songs is linear or Enabled -> play order of songs is random/ shuffled
+* Repeat (Icon):
+    * Disabled: Songs & albums/ folders do not repeat when all songs in that folder have been played
+    * All (World): Loops throughout all opened folders and songs
+    * Folder/ Album: Loops throughout the folder/ Album of the contained song
+    * Song: Repeats the current song
+* Shuffle (Icon): Disabled -> play order of songs is linear or Enabled -> play order of songs is random/ shuffled
 
 
 ## Prerequisites
