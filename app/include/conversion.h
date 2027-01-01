@@ -9,7 +9,7 @@
 
 namespace to_me_my_music::app {
 
-// One video's sound on its way to an MP3. Failures throw std::runtime_error.
+// One song's sound on its way to an MP3. Failures throw std::runtime_error.
 class Conversion {
 public:
     Conversion(std::wstring title, double duration);
@@ -22,8 +22,8 @@ public:
     double loaded() const { return sound_.loaded(); }
     bool is_complete() const;
 
-    // Returns the finished MP3, named after the video with name_start before it. This takes a while, so it runs on its own thread.
-    std::filesystem::path save(const std::filesystem::path& folder, const std::wstring& name_start) const;
+    // Returns the finished MP3, named after the song. This takes a while, so it runs on its own thread.
+    std::filesystem::path save(const std::filesystem::path& folder) const;
 
 private:
     std::wstring title_;

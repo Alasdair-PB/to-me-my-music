@@ -6,10 +6,12 @@ add_executable(to_me_my_music WIN32
   src/folder_dialog.cpp
   src/main.cpp
   src/main_window.cpp
+  src/play_order.cpp
   src/progress_panel.cpp
   src/recent_panel.cpp
   src/song_queue.cpp
   src/song_table.cpp
+  src/song_tree.cpp
   src/window_settings.cpp)
 set_target_properties(to_me_my_music PROPERTIES OUTPUT_NAME "To Me, My Music")
 target_include_directories(to_me_my_music PRIVATE include)
@@ -23,4 +25,4 @@ target_link_libraries(to_me_my_music PRIVATE
   to_me_my_music_player
   to_me_my_music_tags
   to_me_my_music_youtube
-  comctl32 ole32 shell32 shlwapi)
+  comctl32 uxtheme ole32 shell32 shlwapi)

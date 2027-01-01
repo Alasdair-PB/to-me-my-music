@@ -17,14 +17,14 @@ bool Conversion::is_complete() const
     return loaded() >= duration_ - tolerance;
 }
 
-std::filesystem::path Conversion::save(const std::filesystem::path& folder, const std::wstring& name_start) const
+std::filesystem::path Conversion::save(const std::filesystem::path& folder) const
 {
     const platform::TemporaryFolder work;
     const std::filesystem::path sound = work.path() / L"sound.m4a";
     const std::filesystem::path mp3 = work.path() / L"sound.mp3";
     sound_.write(sound);
     media::write_mp3(sound, mp3);
-    const std::wstring name = platform::as_file_name(name_start + title_);
+    const std::wstring name = platform::as_file_name(title_);
     return platform::move_into_folder(mp3, folder, name.empty() ? L"YouTube audio" : name);
 }
 

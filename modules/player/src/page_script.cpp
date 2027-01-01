@@ -5,6 +5,7 @@ namespace to_me_my_music::player {
 const wchar_t page_script[] = LR"JS(
 (() => {
     if (window !== window.top || location.hostname !== 'www.youtube.com' || !window.MediaSource) return;
+    if (new URLSearchParams(location.search).has('to_me_my_music_mix')) return;
     const host = window.chrome.webview;
     const streams = new WeakMap();  // The sound loaded into each MediaSource
     const owners = new WeakMap();   // The sound that each audio SourceBuffer belongs to
@@ -97,6 +98,21 @@ const wchar_t page_script[] = LR"JS(
         const response = player().getPlayerResponse ? player().getPlayerResponse() : null;
         return (response && response.videoDetails) || {};
     };
+    // The names that YouTube shows below the description, such as the song's and the artist's
+    const credits = () => {
+        const found = [];
+        const search = value => {
+            if (!value || typeof value !== 'object') return;
+            const credit = value.videoAttributeViewModel;
+            if (credit) found.push(credit.title, credit.subtitle);
+            else for (const inner of Object.values(value)) search(inner);
+        };
+        search((window.ytInitialData || {}).engagementPanels);
+        return found;
+    };
+    const tidy = text => String(text || '').replace(/\s/g, ' ');  // Tabs and new lines separate what is sent.
+    const describe = element => [element.duration, tidy(details().author), tidy(title()),
+        (details().keywords || []).map(tidy).join('\t'), credits().map(tidy).join('\t')].join('\n');
     const title = () => details().title || document.title.replace(/ - YouTube$/, '');
 
     // YouTube says why when it won't play a video, such as one that is private or removed.
@@ -134,8 +150,8 @@ const wchar_t page_script[] = LR"JS(
             return;
         }
         if (!isAnnounced) {
-            useSmallPicture();
-            host.postMessage('video:' + element.duration + ':' + (details().author || '') + '\n' + title());
+            host.postMessage('video:' + describe(element));
+            useSmallPicture();  // Afterwards, because the length can be unknown while the picture changes
         }
         isAnnounced = true;
         active = stream;

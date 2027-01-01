@@ -8,11 +8,20 @@
 #include <memory>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace to_me_my_music::player {
 
 enum class Activity { loading, advert, skippable_advert };
+
+struct Video {
+    double duration = 0;
+    std::wstring channel;
+    std::wstring title;
+    std::vector<std::wstring> keywords; // The uploader's tags
+    std::vector<std::pair<std::wstring, std::wstring>> credits; // Names in the description, each with YouTube's note about it
+};
 
 struct Playlist {
     std::wstring title;
@@ -22,12 +31,11 @@ struct Playlist {
 
 // What the player reports. All are called on the window's thread.
 struct Events {
-    // Once, before any sound
-    std::function<void(const std::wstring& title, const std::wstring& channel, double duration)> on_video;
+    std::function<void(const Video& video)> on_video; // Once, before any sound
     std::function<void(std::span<const std::uint8_t> data)> on_sound;         // The video's own sound, as MP4 data
     std::function<void()> on_restart; // The next sound doesn't follow on from the last
     std::function<void(Activity activity)> on_activity;
-    std::function<void(const Playlist& playlist)> on_playlist; // After opening a playlist's page
+    std::function<void(const Playlist& playlist)> on_playlist; // After opening the page of a playlist or mix
     std::function<void(const std::string& reason)> on_failed;
 };
 

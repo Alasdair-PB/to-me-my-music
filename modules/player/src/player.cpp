@@ -1,6 +1,8 @@
 #include "player/player.h"
 
+#include "advert_script.h"
 #include "messages.h"
+#include "mix_script.h"
 #include "page_script.h"
 #include "playlist_script.h"
 
@@ -121,7 +123,7 @@ struct Player::State : std::enable_shared_from_this<Player::State> {
                     self->open_page();
                 });
             });
-        const std::wstring scripts = std::wstring(page_script) + playlist_script;
+        const std::wstring scripts = std::wstring(advert_script) + page_script + playlist_script + mix_script;
         check(view->AddScriptToExecuteOnDocumentCreated(scripts.c_str(), on_added.Get()), start_message);
     }
 
@@ -184,9 +186,9 @@ struct Player::State : std::enable_shared_from_this<Player::State> {
         } else if (text == L"skippable-advert") {
             events.on_activity(Activity::skippable_advert);
         } else if (text.starts_with(video)) {
-            const std::optional<VideoDetails> details = read_details(text.substr(video.size()));
+            const std::optional<Video> details = read_video(text.substr(video.size()));
             check(details ? S_OK : E_FAIL, "Could not read the video's details.");
-            events.on_video(details->title, details->channel, details->duration);
+            events.on_video(*details);
         } else if (text.starts_with(list)) {
             const std::optional<Playlist> playlist = read_playlist(text.substr(list.size()));
             check(playlist ? S_OK : E_FAIL, "Could not read the playlist.");

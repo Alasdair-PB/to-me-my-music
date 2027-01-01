@@ -22,6 +22,9 @@ private:
 // Changes text so that Windows allows it as a file name. May be empty.
 std::wstring as_file_name(std::wstring text);
 
+// A folder in parent that doesn't exist yet. If the name is taken, a number is added. It isn't created.
+std::filesystem::path unused_folder(const std::filesystem::path& parent, const std::wstring& name);
+
 // Gives a file a new name in the same folder, keeping its extension. Nothing is replaced. Returns its new path.
 std::filesystem::path rename_file(const std::filesystem::path& file, const std::wstring& name);
 

@@ -109,14 +109,15 @@ void SongTable::sort_by(Column column)
     sort();
 }
 
-void SongTable::sort()
+bool SongTable::sort()
 {
+    const std::vector<Song> old_songs = songs_;
+    const Order order = order_.value_or(Order{Column::track, false});
     std::sort(songs_.begin(), songs_.end(), [](const Song& first, const Song& second) { return first.age < second.age; });
-    if (order_) {
-        std::stable_sort(songs_.begin(), songs_.end(), [this](const Song& first, const Song& second) {
-            return comes_before(first, second, *order_);
-        });
-    }
+    std::stable_sort(songs_.begin(), songs_.end(), [&order](const Song& first, const Song& second) {
+        return comes_before(first, second, order);
+    });
+    return songs_ != old_songs;
 }
 
 } // namespace to_me_my_music::app

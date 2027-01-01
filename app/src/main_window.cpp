@@ -24,6 +24,11 @@ namespace {
 constexpr wchar_t class_name[] = L"ToMeMyMusicWindow";
 constexpr wchar_t app_name[] = L"To Me, My Music";
 constexpr int link_id = 101; // Not 1, which is IDOK
+constexpr int generate_id = 102;
+constexpr int song_count_id = 103;
+constexpr int block_id = 104;
+constexpr int discover_id = 105;
+constexpr int most_songs = 50; // In a generated playlist. Many mixes run out before 100.
 constexpr int divider_width = 6;
 constexpr double smallest_share = 0.25; // Of the window's width, for the music list
 constexpr double largest_share = 0.85;
@@ -33,6 +38,11 @@ struct Window {
     HWND handle = nullptr;
     HWND link = nullptr;
     HWND button = nullptr;
+    HWND song_count = nullptr; // For a generated playlist
+    HWND song_arrows = nullptr;
+    HWND generate = nullptr;
+    HWND block_adverts = nullptr;
+    HWND discover = nullptr;
     HWND status = nullptr;
     HWND page = nullptr; // Holds the web page, so that it can be disabled
     HFONT font = nullptr;
@@ -59,7 +69,9 @@ void show_status(Window& window, const std::wstring& text)
 void show_stage(Window& window)
 {
     const bool is_busy = window.downloads->is_busy();
-    EnableWindow(window.link, !is_busy);
+    for (const HWND control : {window.link, window.song_count, window.song_arrows, window.generate, window.discover}) {
+        EnableWindow(control, !is_busy);
+    }
     EnableWindow(window.button, !is_busy || window.downloads->can_cancel());
     SetWindowTextW(window.button, is_busy ? L"&Cancel" : L"&Convert");
 }
@@ -73,6 +85,16 @@ void leave_page(Window& window)
     }
 }
 
+bool is_blocking_adverts(const Window& window)
+{
+    return SendMessageW(window.block_adverts, BM_GETCHECK, 0, 0) == BST_CHECKED;
+}
+
+bool is_discovering(const Window& window)
+{
+    return SendMessageW(window.discover, BM_GETCHECK, 0, 0) == BST_CHECKED;
+}
+
 void create_downloads(Window& window)
 {
     DownloadEvents events;
@@ -80,11 +102,18 @@ void create_downloads(Window& window)
     events.on_stage = [&window] { show_stage(window); };
     events.on_covered = [&window] { leave_page(window); };
     events.on_saved = [&window](const std::filesystem::path& file) { window.recent.add(file); };
+    events.has_song = [&window](const youtube::SongNames& song) { return window.recent.has_song(song); };
+    events.has_artist = [&window](const std::wstring& artist) { return window.recent.has_artist(artist); };
+    events.on_blocking_stopped = [&window] {
+        SendMessageW(window.block_adverts, BM_SETCHECK, BST_UNCHECKED, 0);
+        save_advert_blocking(false);
+    };
     events.on_skipped = [&window](const std::wstring& skipped) {
         window.skipped = skipped;
         PostMessageW(window.handle, skipped_message, 0, 0); // The browser may be waiting for this to return.
     };
     window.downloads = std::make_unique<Downloads>(window.handle, window.page, window.progress, std::move(events));
+    window.downloads->set_advert_blocking(is_blocking_adverts(window));
 }
 
 enum class Choice { song, playlist, neither };
@@ -143,15 +172,43 @@ void convert(Window& window)
     }
 }
 
+// Converts songs like the one in the link.
+void generate_playlist(Window& window)
+{
+    const std::optional<std::string> video = youtube::video_id(trimmed(text_of(window.link)));
+    BOOL is_number = FALSE;
+    const UINT songs = GetDlgItemInt(window.handle, song_count_id, &is_number, FALSE);
+    if (!video) {
+        show_status(window, L"Paste a link to a song on YouTube, then choose Find Similar.");
+    } else if (!is_number || songs < 1 || songs > most_songs) {
+        show_status(window, L"Choose between 1 and " + std::to_wstring(most_songs) + L" songs.");
+    } else {
+        window.downloads->start_mix(*video, static_cast<int>(songs), is_discovering(window));
+    }
+}
+
 void create_controls(Window& window)
 {
     window.link = create_control(window.handle, L"EDIT", L"", WS_TABSTOP | WS_BORDER | ES_AUTOHSCROLL, link_id);
     window.button = create_control(window.handle, L"BUTTON", L"&Convert", WS_TABSTOP | BS_DEFPUSHBUTTON, IDOK);
+    window.song_count = create_control(window.handle, L"EDIT", L"", WS_TABSTOP | WS_BORDER | ES_NUMBER, song_count_id);
+    window.song_arrows = create_control(window.handle, UPDOWN_CLASSW, L"", UDS_SETBUDDYINT | UDS_ARROWKEYS);
+    SendMessageW(window.song_count, EM_SETLIMITTEXT, 3, 0);
+    SendMessageW(window.song_arrows, UDM_SETBUDDY, reinterpret_cast<WPARAM>(window.song_count), 0);
+    SendMessageW(window.song_arrows, UDM_SETRANGE32, 1, most_songs);
+    SendMessageW(window.song_arrows, UDM_SETPOS32, 0, 25);
+    window.generate = create_control(window.handle, L"BUTTON", L"&Find Similar", WS_TABSTOP, generate_id);
+    window.discover = create_control(window.handle, L"BUTTON", L"&Discover artists", WS_TABSTOP | BS_AUTOCHECKBOX, discover_id);
+    SendMessageW(window.discover, BM_SETCHECK, load_discovering() ? BST_CHECKED : BST_UNCHECKED, 0);
+    window.block_adverts = create_control(window.handle, L"BUTTON", L"&Block adverts", WS_TABSTOP | BS_AUTOCHECKBOX, block_id);
+    SendMessageW(window.block_adverts, BM_SETCHECK, load_advert_blocking() ? BST_CHECKED : BST_UNCHECKED, 0);
     window.status = create_control(window.handle, L"STATIC", L"Paste a link to a YouTube video or playlist, then choose Convert.",
                                    SS_NOPREFIX | SS_ENDELLIPSIS);
     window.page = create_control(window.handle, L"STATIC", L"", WS_CLIPCHILDREN | WS_CLIPSIBLINGS);
     window.progress.create(window.handle);
     window.recent.create(window.handle);
+    add_hover_text(window.handle, window.generate, L"Generate a playlist of similar music");
+    add_hover_text(window.handle, window.discover, L"Find Similar skips artists you already have");
     SetFocus(window.link);
 }
 
@@ -162,7 +219,8 @@ void update_font(Window& window)
     SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, sizeof(metrics), &metrics, 0, GetDpiForWindow(window.handle));
     const HFONT old_font = window.font;
     window.font = CreateFontIndirectW(&metrics.lfMessageFont);
-    for (const HWND control : {window.link, window.button, window.status}) {
+    for (const HWND control : {window.link, window.button, window.song_count, window.generate, window.discover,
+                               window.block_adverts, window.status}) {
         SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(window.font), TRUE);
     }
     window.progress.set_font(window.font);
@@ -195,9 +253,14 @@ void arrange(Window& window)
     GetClientRect(window.handle, &client);
     const auto size = [&window](int value) { return scaled(window.handle, value); };
     const int width = client.right;
-    MoveWindow(window.link, size(12), size(12), std::max(size(80), width - size(122)), size(26), TRUE);
-    MoveWindow(window.button, width - size(98), size(11), size(86), size(28), TRUE);
-    MoveWindow(window.status, size(12), size(52), std::max(0, width - size(24)), size(22), TRUE);
+    MoveWindow(window.link, size(12), size(12), std::max(size(80), width - size(326)), size(26), TRUE);
+    MoveWindow(window.button, width - size(302), size(11), size(86), size(28), TRUE);
+    MoveWindow(window.song_count, width - size(204), size(12), size(40), size(26), TRUE);
+    MoveWindow(window.song_arrows, width - size(164), size(12), size(18), size(26), TRUE);
+    MoveWindow(window.generate, width - size(140), size(11), size(128), size(28), TRUE);
+    MoveWindow(window.status, size(12), size(52), std::max(0, width - size(298)), size(22), TRUE);
+    MoveWindow(window.discover, width - size(274), size(50), size(128), size(22), TRUE);
+    MoveWindow(window.block_adverts, width - size(140), size(50), size(128), size(22), TRUE);
 
     const LONG top = std::min<LONG>(client.bottom, size(84));
     const RECT divider = divider_area(window);
@@ -271,6 +334,13 @@ LRESULT CALLBACK window_procedure(HWND handle, UINT message, WPARAM first, LPARA
     case WM_COMMAND:
         if (LOWORD(first) == IDOK) {
             on_button(*window);
+        } else if (LOWORD(first) == generate_id) {
+            generate_playlist(*window);
+        } else if (LOWORD(first) == block_id) {
+            window->downloads->set_advert_blocking(is_blocking_adverts(*window));
+            save_advert_blocking(is_blocking_adverts(*window));
+        } else if (LOWORD(first) == discover_id) {
+            save_discovering(is_discovering(*window));
         } else if (LOWORD(first) == ProgressPanel::skip_id) {
             window->downloads->let_user_skip();
         } else if (const HWND parent = GetParent(reinterpret_cast<HWND>(second)); parent && parent != handle) {

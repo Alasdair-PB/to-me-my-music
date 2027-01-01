@@ -11,14 +11,15 @@
 namespace to_me_my_music::app {
 
 struct DetailsEdit {
-    tags::Details changes;        // Only the fields that were changed
-    std::optional<std::wstring> file_name; // If it was changed, which is only possible for one song
-    bool number_in_order = false; // Gives the songs track numbers 1, 2, 3...
+    tags::Details changes;                // Only the fields that were changed, the same for every song
+    std::vector<std::wstring> titles;     // One for each song, if the text they share was changed
+    std::vector<std::wstring> file_names; // One for each song, if they were changed
+    bool number_in_order = false;         // Gives the songs track numbers 1, 2, 3...
 };
 
-// Asks for new details for one or more songs. file_name is the first one's. Empty if it was cancelled.
-// The file name and title can only be changed for one song at a time.
+// Asks for new details for one or more songs, given their file names in the same order. Empty if it was cancelled.
+// For several songs, only the text that all the file names or titles start or end with can be changed.
 std::optional<DetailsEdit> ask_for_details(HWND owner, HFONT font, const std::vector<tags::Details>& songs,
-                                           const std::wstring& file_name);
+                                           const std::vector<std::wstring>& file_names);
 
 } // namespace to_me_my_music::app

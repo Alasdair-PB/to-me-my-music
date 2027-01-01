@@ -45,14 +45,20 @@ std::vector<std::uint8_t> decode_data(std::wstring_view text)
     return data;
 }
 
-std::optional<VideoDetails> read_details(std::wstring_view text)
+std::optional<Video> read_video(std::wstring_view text)
 {
-    VideoDetails details;
-    const std::optional<double> duration = read_number<double>(take_field(text, L':'));
-    details.duration = duration.value_or(0);
-    details.channel = take_field(text, L'\n');
-    details.title = text;
-    return details.duration > 0 ? std::optional(details) : std::nullopt;
+    Video video;
+    video.duration = read_number<double>(take_field(text, L'\n')).value_or(0);
+    video.channel = take_field(text, L'\n');
+    video.title = take_field(text, L'\n');
+    for (std::wstring_view keywords = take_field(text, L'\n'); !keywords.empty();) {
+        video.keywords.emplace_back(take_field(keywords, L'\t'));
+    }
+    while (!text.empty()) {
+        const std::wstring_view name = take_field(text, L'\t');
+        video.credits.emplace_back(name, take_field(text, L'\t'));
+    }
+    return video.duration > 0 ? std::optional(video) : std::nullopt;
 }
 
 std::optional<Playlist> read_playlist(std::wstring_view text)

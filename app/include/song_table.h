@@ -32,11 +32,11 @@ struct Order {
     bool is_descending = false;
 };
 
-// The songs in the recent list, in the order shown.
+// The songs in the music list. The list shows them in this order inside each folder.
 class SongTable {
 public:
     const std::vector<Song>& songs() const { return songs_; }
-    const std::optional<Order>& order() const { return order_; } // Empty for newest first
+    const std::optional<Order>& order() const { return order_; } // Empty for track order, then newest first
 
     // Takes the files newest first. Keeps details that are still right. Returns whether anything changed.
     bool set_files(const std::vector<std::filesystem::path>& files);
@@ -44,9 +44,9 @@ public:
     // Reads the next song's details and returns its row, or nothing once all have been read.
     std::optional<std::size_t> load_next();
 
-    // The first use sorts upwards, the second downwards, and the third goes back to newest first.
+    // The first use sorts upwards, the second downwards, and the third goes back to track order.
     void sort_by(Column column);
-    void sort();
+    bool sort(); // Returns whether the order changed
 
 private:
     std::vector<Song> songs_;

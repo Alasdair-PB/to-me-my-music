@@ -59,6 +59,15 @@ std::wstring as_file_name(std::wstring text)
     return text;
 }
 
+std::filesystem::path unused_folder(const std::filesystem::path& parent, const std::wstring& name)
+{
+    std::filesystem::path folder = parent / name;
+    for (int number = 2; std::filesystem::exists(folder); ++number) {
+        folder = parent / (name + L" (" + std::to_wstring(number) + L")");
+    }
+    return folder;
+}
+
 std::filesystem::path rename_file(const std::filesystem::path& file, const std::wstring& name)
 {
     const std::wstring allowed = as_file_name(name);

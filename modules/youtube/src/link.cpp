@@ -95,6 +95,11 @@ std::string watch_page(const std::string& video_id)
     return "https://www.youtube.com/watch?v=" + video_id;
 }
 
+std::string advert_free_page(const std::string& video_id)
+{
+    return watch_page(video_id) + "#to_me_my_music_no_adverts"; // This part of an address isn't sent to YouTube.
+}
+
 std::optional<std::string> playlist_id(std::string_view link)
 {
     const auto [host, path] = split(link);
@@ -117,6 +122,13 @@ PlaylistType playlist_type(std::string_view playlist_id)
 std::string playlist_page(const std::string& playlist_id)
 {
     return "https://www.youtube.com/playlist?list=" + playlist_id;
+}
+
+std::string mix_page(const std::string& video_id, int count, bool is_varied)
+{
+    // YouTube ignores the last settings, which are for the player's scripts.
+    return watch_page(video_id) + "&list=RD" + video_id + "&to_me_my_music_mix=" + std::to_string(count)
+         + (is_varied ? "&to_me_my_music_varied=1" : "");
 }
 
 } // namespace to_me_my_music::youtube
