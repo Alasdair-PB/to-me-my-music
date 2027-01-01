@@ -63,12 +63,12 @@ void ProgressPanel::set_area(const RECT& area)
     MoveWindow(skip_, (width - size(120)) / 2, top + size(128), size(120), size(28), TRUE);
 }
 
-void ProgressPanel::show(const std::wstring& title)
+void ProgressPanel::show(const std::wstring& title, const std::wstring& message)
 {
     set_title(title);
     is_advert_ = false;
     show_skip(false);
-    progress_ = L"Opening the video...";
+    progress_ = message;
     show_message(progress_);
     loaded_ = 0;
     duration_ = 0;

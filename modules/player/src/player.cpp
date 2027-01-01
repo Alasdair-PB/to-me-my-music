@@ -114,6 +114,7 @@ struct Player::State : std::enable_shared_from_this<Player::State> {
         check(controller->get_CoreWebView2(&view), start_message);
         check(controller->put_Bounds(area), start_message);
         mute();
+        reject_optional_cookies();
         listen_to_page();
         // Opening the page waits until the script is in place.
         const auto on_added = Callback<ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler>(
@@ -133,6 +134,20 @@ struct Player::State : std::enable_shared_from_this<Player::State> {
         ComPtr<ICoreWebView2_8> sound;
         check(view.As(&sound), start_message);
         check(sound->put_IsMuted(TRUE), start_message);
+    }
+
+    // Stores the answer that YouTube keeps when someone rejects them, so that it doesn't ask. If this ever stops
+    // working, YouTube asks as usual.
+    void reject_optional_cookies()
+    {
+        ComPtr<ICoreWebView2_2> browser;
+        ComPtr<ICoreWebView2CookieManager> cookies;
+        ComPtr<ICoreWebView2Cookie> answer;
+        if (SUCCEEDED(view.As(&browser)) && SUCCEEDED(browser->get_CookieManager(&cookies))
+            && SUCCEEDED(cookies->CreateCookie(L"SOCS", L"CAI", L".youtube.com", L"/", &answer))) {
+            answer->put_IsSecure(TRUE);
+            cookies->AddOrUpdateCookie(answer.Get());
+        }
     }
 
     void listen_to_page()

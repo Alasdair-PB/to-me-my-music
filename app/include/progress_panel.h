@@ -15,7 +15,7 @@ public:
     void set_font(HFONT font);
     void set_area(const RECT& area);
 
-    void show(const std::wstring& title);
+    void show(const std::wstring& title, const std::wstring& message = L"Opening the video...");
     void set_title(const std::wstring& title);
     void hide();
     void reveal(); // Shows it again as it was

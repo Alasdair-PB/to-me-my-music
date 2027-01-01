@@ -77,7 +77,9 @@ private:
     void open_next();
     void open_video();
     void stop_blocking(const std::wstring& reason);
-    void cover_page();
+    void start_listing(const std::wstring& message);
+    void cover_page(const std::wstring& title);
+    void uncover_if_stuck();
     void end_user_skip();
     void start_saving();
     void add_details(const std::filesystem::path& file);

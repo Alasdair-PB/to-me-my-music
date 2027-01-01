@@ -39,14 +39,14 @@ void Downloads::start_video(const std::string& video_id)
     queue_ = {};
     queue_.videos = {video_id};
     queue_.folder = platform::music_folder();
+    blocking_notice_.clear();
     start_queue();
 }
 
 void Downloads::start_playlist(const std::string& playlist_id)
 {
     queue_ = {};
-    set_stage(Stage::listing);
-    events_.on_status(L"Reading the playlist. If YouTube asks about cookies, choose an answer below.");
+    start_listing(L"Reading the playlist...");
     attempt([&] {
         ensure_player();
         player_->open(youtube::playlist_page(playlist_id));
@@ -60,8 +60,7 @@ void Downloads::start_mix(const std::string& video_id, int songs, bool is_discov
     queue_ = {};
     queue_.wanted = static_cast<std::size_t>(songs);
     queue_.is_discovering = is_discovering;
-    set_stage(Stage::listing);
-    events_.on_status(L"Finding songs like this one...");
+    start_listing(L"Finding songs like this one...");
     attempt([&] {
         ensure_player();
         player_->open(youtube::mix_page(video_id, songs + spares, is_discovering));
@@ -119,9 +118,21 @@ void Downloads::ensure_player()
     player_->set_size(page_width_, page_height_);
 }
 
+void Downloads::start_listing(const std::wstring& message)
+{
+    constexpr UINT interval = 1000; // Milliseconds
+    blocking_notice_.clear();
+    set_stage(Stage::listing);
+    cover_page(L"");
+    progress_.show(L"", message);
+    last_progress_ = GetTickCount64();
+    SetTimer(window_, timer_id, interval, nullptr);
+}
+
 void Downloads::start_queue()
 {
-    blocking_notice_.clear();
+    set_stage(Stage::opening);
+    cover_page(heading(queue_, L""));
     open_next();
 }
 
@@ -150,17 +161,32 @@ void Downloads::open_video()
     });
 }
 
-// Sound is arriving, so nothing more is needed from the page. It stays covered for the rest of a playlist.
-void Downloads::cover_page()
+// Hides the page, as nothing is normally needed from it. It stays covered for the rest of a playlist.
+void Downloads::cover_page(const std::wstring& title)
 {
     if (is_covered_) {
         return;
     }
     is_covered_ = true;
-    progress_.show(heading(queue_, conversion_->title()));
+    progress_.show(title);
     events_.on_covered();
     EnableWindow(page_, FALSE);
     events_.on_status(blocking_notice_);
+}
+
+// YouTube sometimes needs an answer, such as that the user isn't a robot. This only goes by time, because its pages
+// change. The page is covered again once sound arrives.
+void Downloads::uncover_if_stuck()
+{
+    const ULONGLONG longest_wait = stage_ == Stage::listing ? 45000 : 20000; // It can hold a video back for 10 seconds.
+    const bool is_waiting = stage_ == Stage::listing || stage_ == Stage::opening;
+    if (!is_covered_ || !is_waiting || GetTickCount64() - last_progress_ <= longest_wait) {
+        return;
+    }
+    is_covered_ = false;
+    progress_.hide();
+    EnableWindow(page_, TRUE);
+    events_.on_status(L"This is taking a while. If YouTube is asking something, answer it below.");
 }
 
 void Downloads::stop_blocking(const std::wstring& reason)
@@ -369,7 +395,7 @@ void Downloads::on_sound(std::span<const std::uint8_t> data)
             if (!blocked_problem_.empty() && is_blocking_) {
                 stop_blocking(L"a song only worked without it"); // So the song itself wasn't the problem.
             }
-            cover_page();
+            cover_page(heading(queue_, conversion_->title()));
             set_stage(Stage::loading);
         }
         progress_.set_progress(loaded, conversion_->duration());
@@ -406,23 +432,29 @@ void Downloads::on_activity(player::Activity activity)
         progress_.set_advert(is_advert, can_skip);
     } else {
         events_.on_status(is_advert ? L"Waiting for an advert to finish..."
-                                    : L"Opening the video. If YouTube asks about cookies, choose an answer below.");
+                                    : L"Opening the video. If YouTube is asking something, answer it below.");
     }
 }
 
 void Downloads::on_timer()
 {
     constexpr ULONGLONG longest_wait = 60000;
-    if (stage_ != Stage::opening && stage_ != Stage::loading) {
+    if (stage_ != Stage::listing && stage_ != Stage::opening && stage_ != Stage::loading) {
         return;
     }
     progress_.update_timer();
+    if (stage_ == Stage::listing) {
+        uncover_if_stuck();
+        return;
+    }
     // A single video can wait for as long as someone takes to answer YouTube's questions.
     const bool can_give_up = conversion_ || queue_.is_playlist;
     if (activity_ != player::Activity::loading) {
         last_progress_ = GetTickCount64();
     } else if (can_give_up && GetTickCount64() - last_progress_ > longest_wait) {
         fail(L"YouTube stopped sending sound, so this video couldn't be converted.");
+    } else {
+        uncover_if_stuck();
     }
 }
 
