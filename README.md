@@ -5,7 +5,7 @@ Aimed at providing quick downloads and bulk playlist support- (can download a 7m
 Warning use of this app may violate Youtube's terms of service- so make sure you have permission to download whatever gets downloaded.
 
 ![alt text](sample.png)
-
+(This is an example of a hypothetical use of the app - downloading the soundtrack to Expedition 33 is not endorsed- even though it is a bopping soundtrack ;) )
 
 ## Features
 
