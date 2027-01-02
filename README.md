@@ -14,7 +14,7 @@ Warning use of this app may violate Youtube's terms of service- so make sure you
 * Find Similar: Use Youtube Mixes behind the scenes to download and create a playlist of similar songs to the inputed url. 
 * Numerical Input Dropdown: Increase how many songs are discovered in 'Find Similar'
 * Discover artists (Toggle): Skips 'Find Similar' discoveries that feature a repeated artist (the specified discovery count will still be reached)
-* Block ads: Blocks adverts from youtube (toggle on/ off as needed- it can be faster to leave these off for videos with fewer adverts as youtube can limit opening speeds if it suspects an ad block)
+* Block ads: Blocks adverts from youtube (toggle on/ off as needed- it can be faster to leave this off for videos with fewer adverts as youtube can limit opening speeds if it suspects an ad block). When 'block ads' is disabled and a skip option appears- users can manually take action to press skip to quicken the download. 
 
 ### My Music
 * Folder (Icon): Open up downloaded by browsing folders (music downloaded is automatically added here)
